@@ -71,13 +71,44 @@ export const getHttpDetails = (req) => ({
 // make the request context available to every logger (including loggers created by the fronts)
 export const runWithRequestContext = (req, fn) => requestStore.run(req, fn);
 
+// Adding a comma-separated set of strings to below env var(s) will set log level for all loggers whose name begins with a prefix in the list.
+const logLevelNameOverrides = {
+  debug: process.env.LOG_LEVEL_DEBUG_NAME_OVERRIDES?.split(",") ?? [],
+  trace: process.env.LOG_LEVEL_TRACE_NAME_OVERRIDES?.split(",") ?? [],
+};
+const overridesPresent = Object.values(logLevelNameOverrides).some(
+  (overrides) => overrides.length > 0,
+);
+
+export function resolveLogLevel(loggerName) {
+  // short-circuit the override checking process when no overrides are set (probable in production)
+  if (overridesPresent) {
+    if (
+      logLevelNameOverrides.trace.some((prefix) =>
+        loggerName.startsWith(prefix),
+      )
+    ) {
+      return "trace";
+    }
+    if (
+      logLevelNameOverrides.debug.some((prefix) =>
+        loggerName.startsWith(prefix),
+      )
+    ) {
+      return "debug";
+    }
+  }
+
+  return process.env.LOG_LEVEL ?? "info";
+}
+
 export const getLogger = (name = PACKAGE_NAME) => {
   if (pinoLoggers.has(name)) {
     return pinoLoggers.get(name);
   }
   let newPinoLogger = pino({
     name,
-    level: process.env.LOG_LEVEL ?? "info",
+    level: resolveLogLevel(name), // defaults to process.env.LOG_LEVEL ?? "info"
     messageKey: "message", // rename default msg property to message,
     errorKey: "error", // log errors passed directly (e.g. logger.error(err, "msg")) under error, not err
     base: { name },
