@@ -51,52 +51,50 @@ export const initSessionWithJWT = async (req, res, next) => {
     return next(new Error("Missing API.PATHS.SESSION value"));
   }
 
-  const requestJWT = req.jwt;
   try {
-    if (requestJWT) {
-      logger.debug(
-        { client_id: req.session.authParams.client_id },
-        `Calling session endpoint with JWT and client ID`,
-      );
+    logger.debug(
+      { client_id: req.session.authParams.client_id },
+      `Calling session endpoint with JWT and client ID`,
+    );
 
-      const headers = createPersonalDataHeaders(
-        `${req.app.get("API.BASE_URL")}${req.app.get("API.PATHS.SESSION")}`,
-        req,
-      );
+    const headers = createPersonalDataHeaders(
+      `${req.app.get("API.BASE_URL")}${req.app.get("API.PATHS.SESSION")}`,
+      req,
+    );
 
-      logger.trace(
-        { headers },
-        `Personal data headers (TxMA audit encoded / IP address) generated. Calling session endpoint.`,
-      );
+    logger.trace(
+      { headers },
+      `Personal data headers (TxMA audit encoded / IP address) generated. Calling session endpoint.`,
+    );
 
-      const apiResponse = await req.customFetch(sessionPath, {
-        method: "POST",
-        headers,
-        jsonBody: {
-          request: req.jwt,
-          client_id: req.session.authParams.client_id,
-        },
-      });
+    const apiResponse = await req.customFetch(sessionPath, {
+      method: "POST",
+      headers,
+      jsonBody: {
+        request: req.jwt,
+        client_id: req.session.authParams.client_id,
+      },
+    });
 
-      logger.debug(`Session response received`);
+    logger.debug(`Session response received`);
 
-      const apiBody = await apiResponse.json();
+    const apiBody = await apiResponse.json();
 
-      if (!apiBody["session_id"]) {
-        logger.warn("No session ID in session response");
-      }
-
-      if (!apiBody.redirect_uri) {
-        logger.warn("No redirect URI in session response");
-      }
-
-      req.session.tokenId = apiBody["session_id"];
-      req.session.authParams.state = apiBody.state;
-      req.session.authParams.redirect_uri = apiBody.redirect_uri;
-      req.session.govuk_signin_journey_id = apiBody["govuk_signin_journey_id"];
-
-      logger.info({ sessionResponse: apiBody }, "Session created");
+    if (!apiBody["session_id"]) {
+      logger.warn("No session ID in session response");
     }
+
+    if (!apiBody.redirect_uri) {
+      logger.warn("No redirect URI in session response");
+    }
+
+    req.session.tokenId = apiBody["session_id"];
+    req.session.authParams.state = apiBody.state;
+    req.session.authParams.redirect_uri = apiBody.redirect_uri;
+    req.session.govuk_signin_journey_id = apiBody["govuk_signin_journey_id"];
+
+    logger.info({ sessionResponse: apiBody }, "Session created");
+
     return next();
   } catch (error) {
     logger.debug(
