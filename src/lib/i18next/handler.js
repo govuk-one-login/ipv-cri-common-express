@@ -3,6 +3,10 @@ import fsBackend from "i18next-fs-backend";
 import i18nextMiddleware from "i18next-http-middleware";
 
 import { configureI18next } from "./configure.js";
+import { getLogger } from "../logger.js";
+import { PACKAGE_NAME } from "../constants.js";
+
+const logger = getLogger(`${PACKAGE_NAME}/lib/i18next/handler`);
 
 export const i18nextHandler = ({
   cookieDomain,
@@ -11,6 +15,8 @@ export const i18nextHandler = ({
   additionalNamespaces,
   onInit,
 } = {}) => {
+  logger.trace(`Setting up i18next`);
+
   i18next
     .use(fsBackend)
     .use(i18nextMiddleware.LanguageDetector)

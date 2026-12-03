@@ -3,12 +3,13 @@ import { PACKAGE_NAME } from "./constants.js";
 import { CustomFetchHttpError } from "./custom-fetch.js";
 import { getLogger, logError } from "./logger.js";
 
-const logger = getLogger(PACKAGE_NAME);
+const logger = getLogger(`${PACKAGE_NAME}/lib/error-handling`);
 
 const DEFAULT_ERROR_CODE = "server_error";
 const DEFAULT_ERROR_DESCRIPTION = "general error";
 
 async function handleHttpError(httpError) {
+  logger.trace(`Handling CustomFetchHttpError`);
   let responseObject;
   if (httpError.body) {
     try {
@@ -23,14 +24,23 @@ async function handleHttpError(httpError) {
     responseObject?.oauth_error?.error_description ?? responseObject?.message;
   const redirectUri = responseObject?.redirect_uri;
 
-  return {
+  const result = {
     code: errorCode,
     description: errorDescription,
     redirect_uri: redirectUri,
   };
+
+  logger.trace({ result }, `HTTP error processed`);
+
+  return result;
 }
 
 async function resolveErrorOutput(err) {
+  logger.trace(
+    { error: { name: err.name } },
+    `Resolving output for error ${err.name ?? "[no name]"}`,
+  );
+
   const outputData = {
     code: DEFAULT_ERROR_CODE,
     description: DEFAULT_ERROR_DESCRIPTION,
@@ -45,11 +55,19 @@ async function resolveErrorOutput(err) {
     if (httpData.redirect_uri) redirect_uri = httpData.redirect_uri;
   }
 
+  logger.debug({ outputData, redirect_uri }, `Error output resolved`);
+
   return { outputData, redirect_uri };
 }
 
 export const redirectAsErrorToCallback = async (err, req, res, next) => {
+  logger.trace(`Handling error`);
+
   if (err.code === "MISSING_SESSION_DATA" && err.status === 401) {
+    logger.trace(
+      { err: { code: err.code, status: err.status } },
+      `'MISSING_SESSION_DATA' error. Falling through.`,
+    );
     return next(err);
   }
 
@@ -57,6 +75,10 @@ export const redirectAsErrorToCallback = async (err, req, res, next) => {
   // IPV core error callback silently
   const assetPath = req.app?.locals?.assetPath || "/public";
   if (req.path?.startsWith(assetPath)) {
+    logger.error(
+      `Handling an error on a public asset path. This should not happen - either some failure happened when reading ` +
+        `the file or you have not properly configured the public notFoundFallback middleware.`,
+    );
     return next(err);
   }
 
@@ -64,6 +86,8 @@ export const redirectAsErrorToCallback = async (err, req, res, next) => {
     await resolveErrorOutput(err);
 
   const redirect_uri = httpRedirectUri || req.session?.authParams?.redirect_uri;
+
+  logger.trace({ redirect_uri }, `Resolved redirect URI`);
 
   if (redirect_uri) {
     try {
@@ -73,6 +97,8 @@ export const redirectAsErrorToCallback = async (err, req, res, next) => {
           redirect_uri,
         },
       });
+
+      logger.trace({ redirectUrl }, `Redirecting to redirect URL`);
 
       logError(req, err, {
         message: "Redirecting to callback with error",

@@ -1,4 +1,8 @@
 import { timingSafeEqual, randomBytes, createHmac } from "node:crypto";
+import { getLogger } from "../logger.js";
+import { PACKAGE_NAME } from "../constants.js";
+
+const logger = getLogger(`${PACKAGE_NAME}/lib/csrf/token`);
 
 const SALT_BYTES = 16;
 const SESSION_SECRET_BYTES = 32;
@@ -36,10 +40,20 @@ export const verifyCsrfToken = (
   currentSessionCsrfSecret,
   token,
 ) => {
-  if (typeof token !== "string") return false;
+  logger.trace(`Verifying CSRF token`);
+  if (typeof token !== "string") {
+    logger.trace(`Token is not a string. Failing validation.`);
+    return false;
+  }
 
   const separatorIndex = token.indexOf(TOKEN_SEPARATOR);
-  if (separatorIndex <= 0 || separatorIndex === token.length - 1) return false;
+  if (separatorIndex <= 0 || separatorIndex === token.length - 1) {
+    logger.trace(
+      { separatorIndex },
+      `Token separator cannot be at start or end. Failing validation.`,
+    );
+    return false;
+  }
 
   const salt = token.slice(0, separatorIndex);
   const provided = token.slice(separatorIndex + 1);
@@ -55,5 +69,10 @@ export const verifyCsrfToken = (
       matched = true;
     }
   }
+
+  logger.trace(
+    { matched },
+    `Provided token ${matched ? "matched" : "did not match"} an expected HMAC token.`,
+  );
   return matched;
 };
