@@ -1,8 +1,12 @@
 import deepCloneMerge from "deep-clone-merge";
+import { getLogger } from "../../lib/logger.js";
+import { PACKAGE_NAME } from "../../lib/constants.js";
 
-export const featureFlagMiddleware =
-  ({ featureFlags } = {}) =>
-  (req, res, next) => {
+const logger = getLogger(`${PACKAGE_NAME}/bootstrap/middleware/feature-flag`);
+
+export const featureFlagMiddleware = ({ featureFlags } = {}) => {
+  logger.debug(`Registering feature flag middleware`);
+  return (req, res, next) => {
     req.featureFlags = deepCloneMerge.extend(
       req.featureFlags || {},
       featureFlags,
@@ -11,6 +15,7 @@ export const featureFlagMiddleware =
     res.locals.featureFlags = req.featureFlags;
     next();
   };
+};
 
 export const getFlags = (req) => req.featureFlags || {};
 

@@ -2,42 +2,41 @@ import HmpoConfig from "hmpo-config";
 import { PACKAGE_NAME } from "../../lib/constants.js";
 import { getLogger } from "../../lib/logger.js";
 
-const logger = getLogger(PACKAGE_NAME);
+const logger = getLogger(`${PACKAGE_NAME}/bootstrap/lib/config`);
 
 export const defaultFiles = [
   "config/default.json",
   "config/default.yaml",
   "config/default.yml",
 ];
-export const setupConfig = ({
-  APP_ROOT,
-  seed,
-  files = defaultFiles,
-  envVarName = "HMPO_CONFIG",
-  commandLineSwitch = "-c",
-  merge = true,
-  _commandLineArgs = process.argv,
-  _environmentVariables = process.env,
-} = {}) => {
-  const config = new HmpoConfig(APP_ROOT);
 
-  if (seed) {
-    logger.debug("Merging with previous config");
-    config.addConfig(seed);
-  }
+function evaluateConfigSources(config, input) {
+  logger.trace({ input }, `Evaluating alternative config sources`);
 
-  if (!seed && merge && globalThis.GLOBAL_CONFIG) {
-    logger.debug("Merging with previous config");
+  const {
+    files = defaultFiles,
+    envVarName = "HMPO_CONFIG",
+    commandLineSwitch = "-c",
+    merge = true,
+    _commandLineArgs = process.argv,
+    _environmentVariables = process.env,
+  } = input;
+
+  if (merge && globalThis.GLOBAL_CONFIG) {
+    logger.debug(
+      { config: { global: globalThis.GLOBAL_CONFIG } },
+      `Global config provided - merging this in`,
+    );
     config.addConfig(globalThis.GLOBAL_CONFIG);
   }
 
-  if (!seed && files) {
+  if (files) {
     logger.debug({ files }, "Adding files");
     files.forEach((file) => config.addFile(file));
   }
 
   // load environment variable
-  if (!seed && envVarName) {
+  if (envVarName) {
     const envConfigText = _environmentVariables[envVarName];
     if (envConfigText) {
       logger.debug({ envVarName }, "Adding env var");
@@ -45,16 +44,38 @@ export const setupConfig = ({
     }
   }
 
-  if (!seed && commandLineSwitch) {
+  if (commandLineSwitch) {
     const args = _commandLineArgs.slice(2);
     while (args.length) {
       const arg = args.shift();
       if (arg === commandLineSwitch) {
         const filename = args.shift();
-        logger.debug({ filename }, "Adding command line file");
+        logger.debug(
+          { filename },
+          "Adding config file provided in command line args",
+        );
         config.addFile(filename);
       }
     }
+  }
+}
+
+export const setupConfig = (input = {}) => {
+  const { APP_ROOT, seed, _environmentVariables = process.env } = input;
+
+  logger.trace({ input }, `Setting up config`);
+
+  const config = new HmpoConfig(APP_ROOT);
+
+  if (seed) {
+    logger.debug(
+      { config: { seed } },
+      `Seed config provided - merging this in`,
+    );
+    config.addConfig(seed);
+  } else {
+    logger.debug(`No seed config. Checking other sources...`);
+    evaluateConfigSources(config, input);
   }
 
   const configData = config.toJSON();
@@ -65,13 +86,17 @@ export const setupConfig = ({
   }
 
   globalThis.GLOBAL_CONFIG = configData;
+
+  logger.trace({ config: { final: configData } }, `Config resolved.`);
 };
 
 export const getConfig = (path, defaultIfUndefined) => {
+  logger.trace({ path }, `Getting config (path=${path})`);
   if (!globalThis.GLOBAL_CONFIG) throw new Error("Config not loaded");
   if (!path) return globalThis.GLOBAL_CONFIG;
   const value = path
     .split(".")
     .reduce((obj, part) => obj?.[part], globalThis.GLOBAL_CONFIG);
+  logger.trace({ path }, `Returning config entry`);
   return value === undefined ? defaultIfUndefined : value;
 };
