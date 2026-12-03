@@ -2,7 +2,7 @@ import HmpoConfig from "hmpo-config";
 import { PACKAGE_NAME } from "../../lib/constants.js";
 import { getLogger } from "../../lib/logger.js";
 
-const logger = getLogger(PACKAGE_NAME);
+const logger = getLogger(`${PACKAGE_NAME}/bootstrap/lib/config`);
 
 export const defaultFiles = [
   "config/default.json",
@@ -19,6 +19,8 @@ export const setupConfig = ({
   _commandLineArgs = process.argv,
   _environmentVariables = process.env,
 } = {}) => {
+  logger.trace(`Setting up config`);
+
   const config = new HmpoConfig(APP_ROOT);
 
   if (seed) {
@@ -65,13 +67,17 @@ export const setupConfig = ({
   }
 
   globalThis.GLOBAL_CONFIG = configData;
+
+  logger.trace(`Config resolved.`);
 };
 
 export const getConfig = (path, defaultIfUndefined) => {
+  logger.trace({ path }, `Getting config (path=${path})`);
   if (!globalThis.GLOBAL_CONFIG) throw new Error("Config not loaded");
   if (!path) return globalThis.GLOBAL_CONFIG;
   const value = path
     .split(".")
     .reduce((obj, part) => obj?.[part], globalThis.GLOBAL_CONFIG);
+  logger.trace({ path }, `Returning config entry`);
   return value === undefined ? defaultIfUndefined : value;
 };

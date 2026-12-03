@@ -1,9 +1,13 @@
 import { hostname } from "node:os";
 import { getConfig } from "../lib/config.js";
+import { getLogger } from "../../lib/logger.js";
+import { PACKAGE_NAME } from "../../lib/constants.js";
 
-export const healthcheckMiddleware =
-  ({ healthFn } = {}) =>
-  (req, res, _next) => {
+const logger = getLogger(`${PACKAGE_NAME}/bootstrap/middleware/healthcheck`);
+
+export const healthcheckMiddleware = ({ healthFn } = {}) => {
+  logger.debug(`Registering healthcheck middleware`);
+  return (req, res, _next) => {
     let id = hostname();
 
     if (process.env.pm_id) {
@@ -39,3 +43,4 @@ export const healthcheckMiddleware =
       response();
     }
   };
+};

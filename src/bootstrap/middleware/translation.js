@@ -4,6 +4,8 @@ import { existsSync } from "node:fs";
 import { PACKAGE_NAME } from "../../lib/constants.js";
 import { getLogger } from "../../lib/logger.js";
 
+const logger = getLogger(`${PACKAGE_NAME}/bootstrap/middleware/translation`);
+
 export async function loadI18n() {
   return (await import("hmpo-i18n")).default;
 }
@@ -13,6 +15,8 @@ export async function setupTranslation(
   { locales = ".", hmpoComponentsDir, ...otherOptions } = {},
   loadHmpoI18n = loadI18n,
 ) {
+  logger.debug(`Registering translation middleware`);
+
   let hmpoI18n;
   try {
     hmpoI18n = await loadHmpoI18n();
@@ -33,9 +37,9 @@ export async function setupTranslation(
     .map((dir) => resolve(APP_ROOT, dir))
     .filter((dir) => dir && existsSync(dir));
 
-  getLogger(PACKAGE_NAME).debug(
-    { locales: { appRoot: APP_ROOT, localeDirs: locales } },
-    "Locales",
+  logger.debug(
+    { locales: { appRoot: APP_ROOT, localeDirs: locales }, isDevEnv },
+    "Resolved locales",
   );
 
   hmpoI18n.middleware(app, {
@@ -47,4 +51,6 @@ export async function setupTranslation(
     query: "lang",
     ...otherOptions,
   });
+
+  logger.trace(`Registered hmpo-i18n middleware`);
 }

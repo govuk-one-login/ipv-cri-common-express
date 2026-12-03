@@ -3,7 +3,11 @@ import { resolve } from "node:path";
 import { PACKAGE_NAME } from "../../lib/constants.js";
 import { getLogger } from "../../lib/logger.js";
 
+const logger = getLogger(`${PACKAGE_NAME}/bootstrap/middleware/version`);
+
 export async function versionMiddleware({ versionFile = "version.json" } = {}) {
+  logger.debug(`Registering version middleware`);
+
   let versionJSON = {};
 
   try {

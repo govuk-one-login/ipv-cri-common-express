@@ -1,3 +1,8 @@
+import { getLogger } from "../../lib/logger.js";
+import { PACKAGE_NAME } from "../../lib/constants.js";
+
+const logger = getLogger(`${PACKAGE_NAME}/bootstrap/lib/overload-protection`);
+
 export const configureOverloadProtection = ({
   production = "production", // if production is false, detailed error messages are exposed to the client
   clientRetrySecs = 1, // Retry-After header, in seconds (0 to disable) [default 1]
@@ -14,6 +19,7 @@ export const configureOverloadProtection = ({
   logging = false, // set to string for log level or function to pass data to
   logStatsOnReq = false, // set to true to log stats on every requests
 } = {}) => {
+  logger.trace(`Generating overload protection config`);
   return {
     production,
     clientRetrySecs,
