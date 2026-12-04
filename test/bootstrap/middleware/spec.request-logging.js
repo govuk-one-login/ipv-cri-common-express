@@ -6,6 +6,8 @@ import {
 } from "../../../src/bootstrap/middleware/request-logging.js";
 import * as loggerModule from "../../../src/lib/logger.js";
 
+const loggerStub = loggerModule.getLogger();
+
 const buildReq = (headers = {}) => ({
   method: "POST",
   originalUrl: "/authorize?code=secret",
@@ -36,10 +38,8 @@ const finish = (res) => {
 const abort = (res) => res.socket.emit("close");
 
 describe("request logging", () => {
-  let loggerStub;
-
   beforeEach(() => {
-    loggerStub = LOGGER_RESET();
+    vi.clearAllMocks();
   });
 
   describe("requestContextMiddleware", () => {

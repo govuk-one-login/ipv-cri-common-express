@@ -5,6 +5,7 @@ import {
   CustomFetchHttpError,
   DNS_ERROR_LOG_MESSAGE,
 } from "../../src/lib/custom-fetch.js";
+import { getLogger } from "../../src/lib/logger.js";
 
 const badResponse = {
   status: 418,
@@ -13,6 +14,8 @@ const badResponse = {
   text: async () => "no coffee for you",
   headers: new Headers({ "some-header": "illegal" }),
 };
+
+const loggerStub = getLogger();
 
 describe("custom-fetch.js with global.fetch mock", () => {
   describe("CustomFetchHttpError", () => {
@@ -30,7 +33,6 @@ describe("custom-fetch.js with global.fetch mock", () => {
 
   describe("customFetch()", () => {
     let dummyReq;
-    let loggerStub;
     const res = {};
     const next = vi.fn();
 
@@ -48,7 +50,6 @@ describe("custom-fetch.js with global.fetch mock", () => {
           }),
         },
       };
-      loggerStub = LOGGER_RESET();
     });
 
     describe("customFetchMiddleware()", () => {
