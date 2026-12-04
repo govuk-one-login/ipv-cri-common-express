@@ -2,6 +2,8 @@ import { PACKAGE_NAME } from "./constants.js";
 import { getLogger, logError, redactQueryParams } from "./logger.js";
 import { extractIpAddress } from "./user-ip-address.js";
 
+const logger = getLogger(`${PACKAGE_NAME}/lib/custom-fetch`);
+
 export const DNS_ERROR_LOG_MESSAGE = "API request DNS resolution failure";
 const DNS_ERROR_CODES = new Set(["ENOTFOUND", "EAI_AGAIN"]);
 const MAX_ERRORS_INSPECTED = 20;
@@ -68,32 +70,43 @@ function buildFetchWithReq(req) {
       : {}),
   };
 
+  logger.debug({ reqDerivedHeaders }, `Resolved reqDerivedHeaders`);
+
   return async function customFetch(path, options) {
     if (!path.startsWith("/"))
       throw new Error(`Given path should start with '/'`);
 
     const method = options?.method ?? "GET";
 
-    const logger = getLogger(PACKAGE_NAME);
-    const api = {
+    const requestInput = {
       method,
       path: redactQueryParams(path),
       timeoutMs: options?.timeoutMs,
     };
 
-    logger.debug({ api }, "API request");
+    logger.debug({ api: requestInput }, "API request");
 
     const fetchOptions = {
       ...options,
     };
 
     if (typeof fetchOptions?.timeoutMs === "number") {
+      logger.trace(
+        { timeoutMs: fetchOptions.timeoutMs },
+        `Applying ${fetchOptions.timeoutMs} ms timeout`,
+      );
       fetchOptions.signal = AbortSignal.timeout(fetchOptions.timeoutMs);
       delete fetchOptions.timeoutMs;
     }
 
     if (fetchOptions?.jsonBody !== undefined) {
       fetchOptions.body = JSON.stringify(fetchOptions.jsonBody);
+      logger.trace(
+        {
+          jsonBody: { length: fetchOptions.body.length },
+        },
+        `Serialised JSON body (length: ${fetchOptions.body.length} chars}`,
+      );
       fetchOptions.headers = {
         ...fetchOptions.headers,
         "Content-Type": "application/json",
@@ -113,7 +126,7 @@ function buildFetchWithReq(req) {
       });
     } catch (error) {
       logRequestFailure(req, error, {
-        ...api,
+        ...requestInput,
         durationMs: getDurationMs(),
       });
       throw error;
@@ -122,7 +135,7 @@ function buildFetchWithReq(req) {
     logger[response.ok ? "info" : "warn"](
       {
         api: {
-          ...api,
+          ...requestInput,
           statusCode: response.status,
           durationMs: getDurationMs(),
         },
@@ -131,6 +144,7 @@ function buildFetchWithReq(req) {
     );
 
     if (!response.ok) {
+      logger.trace(`Response not OK. Throwing CustomFetchHttpError.`);
       const body = await response.text();
       throw new CustomFetchHttpError(response, body);
     }
@@ -140,6 +154,7 @@ function buildFetchWithReq(req) {
 }
 
 export function customFetchMiddleware(req, res, next) {
+  logger.debug(`Registering custom fetch middleware`);
   try {
     req.customFetch = buildFetchWithReq(req);
     next();

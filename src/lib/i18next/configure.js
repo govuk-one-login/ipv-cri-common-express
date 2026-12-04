@@ -1,4 +1,8 @@
 import { defaultI18nextConfig } from "./default-config.js";
+import { getLogger } from "../logger.js";
+import { PACKAGE_NAME } from "../constants.js";
+
+const logger = getLogger(`${PACKAGE_NAME}/lib/i18next/configure`);
 
 export function configureI18next({
   cookieDomain,
@@ -6,7 +10,7 @@ export function configureI18next({
   secure,
   additionalNamespaces = [],
 } = {}) {
-  return {
+  const config = {
     ...defaultI18nextConfig,
     ns: [...defaultI18nextConfig.ns, ...additionalNamespaces],
     debug: debug,
@@ -16,4 +20,7 @@ export function configureI18next({
       ...(cookieDomain && { cookieDomain: cookieDomain }),
     },
   };
+
+  logger.trace({ config }, `Generated i18next config`);
+  return config;
 }

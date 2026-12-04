@@ -1,4 +1,8 @@
 import { setSessionSecret, createCsrfToken, verifyCsrfToken } from "./token.js";
+import { getLogger } from "../logger.js";
+import { PACKAGE_NAME } from "../constants.js";
+
+const logger = getLogger(`${PACKAGE_NAME}/lib/csrf/index`);
 
 export class CsrfError extends Error {
   constructor(message = "Invalid CSRF token") {
@@ -18,6 +22,12 @@ const extractToken = (req) =>
 
 const normaliseSecrets = (secret) => {
   const candidates = Array.isArray(secret) ? secret : [secret];
+  logger.trace(
+    {
+      candidateCount: candidates.length,
+    },
+    `Normalising ${candidates.length} CSRF secret candidates`,
+  );
   if (candidates.length === 0) {
     throw new Error("csrf middleware requires a non-empty 'secret' option");
   }
@@ -30,14 +40,18 @@ const normaliseSecrets = (secret) => {
 };
 
 export const buildCsrfMiddleware = ({ secret } = {}) => {
+  logger.debug(`Registering CSRF middleware`);
+
   const secrets = normaliseSecrets(secret);
 
   return function csrfMiddleware(req, res, next) {
     if (!req.session) {
+      logger.trace(`No session on request. Throwing CsrfError.`);
       return next(new CsrfError("CSRF middleware requires a session"));
     }
 
     if (!req.session.csrfSecret) {
+      logger.debug(`Setting CSRF secret on session`);
       req.session.csrfSecret = setSessionSecret();
     }
 
@@ -49,8 +63,11 @@ export const buildCsrfMiddleware = ({ secret } = {}) => {
 
     const submitted = extractToken(req);
     if (!verifyCsrfToken(secrets, req.session.csrfSecret, submitted)) {
+      logger.debug(`Failed to verify CSRF token`);
       return next(new CsrfError());
     }
+
+    logger.trace(`CSRF validation complete`);
 
     return next();
   };

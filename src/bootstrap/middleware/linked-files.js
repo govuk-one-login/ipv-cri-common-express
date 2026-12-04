@@ -4,12 +4,14 @@ import { add, del, get } from "./linked-files-utils.js";
 import { PACKAGE_NAME } from "../../lib/constants.js";
 import { getLogger } from "../../lib/logger.js";
 
+const logger = getLogger(`${PACKAGE_NAME}/bootstrap/middleware/linked-files`);
+
 // redis records are stored as the uuid prefixed with this:
 const PREFIX = "file:";
 
-export const linkedFilesMiddleware =
-  ({ ttl = 30000 } = {}) =>
-  (req, res, next) => {
+export const linkedFilesMiddleware = ({ ttl = 30000 } = {}) => {
+  logger.debug(`Registering linked files middleware`);
+  return (req, res, next) => {
     req.linkedFiles = {
       add: (...args) => add(req, ttl, ...args),
       get: (...args) => get(req, ...args),
@@ -21,7 +23,7 @@ export const linkedFilesMiddleware =
       let ids = Object.keys(req.session.linkedFiles || {});
       if (ids.length) {
         let client = getRedisClient();
-        getLogger(PACKAGE_NAME).debug(
+        logger.debug(
           { linkedFileIds: ids },
           "Updated expiry date on linked files",
         );
@@ -31,3 +33,4 @@ export const linkedFilesMiddleware =
 
     next();
   };
+};

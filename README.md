@@ -32,6 +32,14 @@ Clone this repository and then run
 npm install
 ```
 
+# Logging
+
+- All logs from Common Express will be emitted with `{ "name": "@govuk-one-login/di-ipv-cri-common-express/[filePath]" }`.
+- Global log level can be configured with the `LOG_LEVEL` environment variable. `info` is recommended in production.
+- Log level can be selectively set to `debug` or `trace` using one or more comma-separated logger name prefixes provided in either of:
+  - `LOG_LEVEL_DEBUG_NAME_OVERRIDES`
+  - `LOG_LEVEL_TRACE_NAME_OVERRIDES`
+
 # Development
 
 ## Tests

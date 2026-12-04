@@ -1,6 +1,10 @@
 import expressSession from "express-session";
 import { getRedisClient } from "../lib/redis-client.js";
 import connectRedis from "connect-redis";
+import { getLogger } from "../../lib/logger.js";
+import { PACKAGE_NAME } from "../../lib/constants.js";
+
+const logger = getLogger(`${PACKAGE_NAME}/bootstrap/middleware/session`);
 
 export const sessionMiddleware = ({
   cookieName = "hmpo.sid",
@@ -9,6 +13,8 @@ export const sessionMiddleware = ({
   sessionStore,
   cookieOptions = {},
 } = {}) => {
+  logger.debug(`Registering session middleware`);
+
   if (!sessionStore) {
     const RedisStore = connectRedis(expressSession);
     sessionStore = new RedisStore({
@@ -32,6 +38,7 @@ export const sessionMiddleware = ({
   return [
     session,
     (req, res, next) => {
+      logger.trace(`Attaching session data to request`);
       req.isNewBrowser = !req.cookies[cookieName];
       req.session["start-time"] = req.session["start-time"] || Date.now();
       res.locals.sessionid = req.sessionID;

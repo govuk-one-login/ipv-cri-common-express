@@ -3,7 +3,9 @@ import { randomUUID } from "node:crypto";
 import { getLogger } from "../../lib/logger.js";
 import { PACKAGE_NAME } from "../../lib/constants.js";
 
-const logger = getLogger(PACKAGE_NAME);
+const logger = getLogger(
+  `${PACKAGE_NAME}/bootstrap/middleware/linked-files-utils`,
+);
 
 // redis records are stored as the uuid prefixed with this:
 const PREFIX = "file:";
@@ -29,6 +31,7 @@ function parse(data, cb) {
 
 export function add(req, ttl, data, cb) {
   let id = randomUUID();
+  logger.info({ linkedFile: { id } }, `Adding file ${id}`);
   data = stringify(data);
   getRedisClient().setex(PREFIX + id, ttl, data, (err) => {
     if (err) return cb(err);
@@ -52,14 +55,18 @@ function getNoCheck(id, cb) {
 }
 
 export function get(req, id, cb) {
+  logger.info({ linkedFile: { id } }, `Getting file ${id}`);
   if (!req.session.linkedFiles?.[id]) {
+    logger.debug({ linkedFile: { id } }, `File ${id} not found when getting`);
     return cb(new Error("Linked file id not found " + id));
   }
   getNoCheck(id, cb);
 }
 
 export function del(req, id, cb) {
+  logger.info({ linkedFile: { id } }, `Deleting file ${id}`);
   if (!req.session.linkedFiles?.[id]) {
+    logger.debug({ linkedFile: { id } }, `File ${id} not found when deleting`);
     return cb(new Error("Linked file id not found " + id));
   }
   logger.debug({ linkedFile: { id } }, "Linked file deleted");

@@ -1,4 +1,8 @@
 import deepCloneMerge from "deep-clone-merge";
+import { getLogger } from "../../lib/logger.js";
+import { PACKAGE_NAME } from "../../lib/constants.js";
+
+const logger = getLogger(`${PACKAGE_NAME}/bootstrap/middleware/model-options`);
 
 export const modelOptionsMiddleware =
   ({
@@ -7,6 +11,7 @@ export const modelOptionsMiddleware =
     ...otherOptions
   } = {}) =>
   (req, res, next) => {
+    logger.debug(`Registering model options middleware`);
     req.modelOptions = (options) =>
       deepCloneMerge.extend(
         {
