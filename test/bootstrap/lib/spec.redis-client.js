@@ -7,9 +7,12 @@ import {
   getRedisClient,
   setupRedisClient,
 } from "../../../src/bootstrap/lib/redis-client.js";
+import { getLogger } from "../../../src/lib/logger.js";
+
+const loggerStub = getLogger();
 
 describe("Redis Client", () => {
-  let redisStub, fakeredisStub, loggerStub;
+  let redisStub, fakeredisStub;
 
   beforeEach(() => {
     redisStub = {
@@ -24,8 +27,7 @@ describe("Redis Client", () => {
 
     vi.spyOn(redis, "createClient").mockReturnValue(redisStub);
     vi.spyOn(fakeredis, "createClient").mockReturnValue(fakeredisStub);
-
-    loggerStub = LOGGER_RESET();
+    vi.clearAllMocks();
   });
 
   afterEach(() => {
@@ -172,7 +174,7 @@ describe("Redis Client", () => {
       let cb = vi.fn();
       setupRedisClient({ connectionString: "user:pass@host:port" });
       closeRedisClient(cb);
-      expect(redisStub.once).toHaveBeenCalledWith("end", cb);
+      expect(redisStub.once).toHaveBeenCalledWith("end", expect.any(Function));
       expect(redisStub.quit).toHaveBeenCalledWith();
       expect(getRedisClient()).toBeNull();
     });

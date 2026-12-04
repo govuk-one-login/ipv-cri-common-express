@@ -17,7 +17,7 @@ export const replaceTranslate = (req, res, next) => {
     res.locals.translate = (key, opts) => t(key, { ...res.locals, ...opts });
   } else if (!divergenceWarningLogged) {
     divergenceWarningLogged = true;
-    logger.error(
+    logger.warn(
       "existing function already present on 'res.locals.translate'. 'req.translate' is i18next getFixedT, 'res.locals.translate' is whatever an earlier middleware installed (probably hmpo-components recursiveRender wrapper)",
     );
   }

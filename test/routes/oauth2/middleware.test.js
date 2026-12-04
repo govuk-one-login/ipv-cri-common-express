@@ -207,7 +207,17 @@ describe("oauth middleware", () => {
           );
         });
         it("should log that the session was created", () => {
-          expect(getLogger().info).toHaveBeenCalledWith("Session created");
+          expect(getLogger().info).toHaveBeenCalledWith(
+            {
+              sessionResponse: {
+                govuk_signin_journey_id: "test-journey-id",
+                redirect_uri: "http://example.org:9001/callback",
+                session_id: "abc1234",
+                state: "rAnd0m-i5ed_STring",
+              },
+            },
+            "Session created",
+          );
         });
         it("should call next", function () {
           expect(next).toHaveBeenCalled();

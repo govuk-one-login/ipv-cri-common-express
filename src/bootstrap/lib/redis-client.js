@@ -22,7 +22,7 @@ export const setupRedisClient = (
       host,
       port,
       // connectionString may contain redis://username:password@host credentials
-      connectionStringLength: connectionString.length,
+      connectionStringLength: connectionString?.length,
       redisOptions: {
         ...redisOptions,
         password: redisOptions.password
