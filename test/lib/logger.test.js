@@ -1,4 +1,13 @@
-import { describe, it, beforeEach, afterEach, expect, vi } from "vitest";
+import {
+  describe,
+  it,
+  beforeEach,
+  afterEach,
+  expect,
+  vi,
+  beforeAll,
+  afterAll,
+} from "vitest";
 
 import {
   getLogger,
@@ -109,6 +118,114 @@ describe("Logger", () => {
 
       it("passes through values that are not errors", () => {
         expect(getSerializers().error({ code: "x" })).toEqual({ code: "x" });
+      });
+    });
+
+    describe("log level overrides", async () => {
+      let pinoMock, localGetLogger;
+
+      beforeAll(async () => {
+        // clear module cache so pino mock is applied when re-importing logger.js
+        vi.resetModules();
+        vi.doMock("pino", () => ({
+          default: Object.assign(vi.fn(), {
+            stdTimeFunctions: { isoTime: vi.fn() },
+          }),
+        }));
+        pinoMock = (await import("pino")).default;
+        localGetLogger = (await import("../../src/lib/logger.js")).getLogger;
+      });
+
+      afterEach(() => {
+        vi.clearAllMocks();
+        vi.unstubAllEnvs();
+      });
+
+      afterAll(() => {
+        vi.doUnmock("pino");
+        vi.resetModules();
+      });
+
+      it("defaults to info level", () => {
+        localGetLogger("hello");
+        expect(pinoMock).toHaveBeenCalledWith(
+          expect.objectContaining({ level: "info" }),
+        );
+      });
+
+      it("Uses LOG_LEVEL when set", () => {
+        vi.stubEnv("LOG_LEVEL", "trace");
+        localGetLogger("test");
+        expect(pinoMock).toHaveBeenCalledWith(
+          expect.objectContaining({ level: "trace" }),
+        );
+      });
+
+      describe("Applies overrides correctly when set", () => {
+        beforeEach(async () => {
+          vi.stubEnv("LOG_LEVEL", "error");
+          vi.stubEnv(
+            "LOG_LEVEL_DEBUG_NAME_OVERRIDES",
+            "debug-prefix-a,debug-prefix-b,shared-prefix,shared-prefix/somethingElse",
+          );
+          vi.stubEnv(
+            "LOG_LEVEL_TRACE_NAME_OVERRIDES",
+            "trace-prefix-a,trace-prefix-b,shared-prefix",
+          );
+          // env vars are read on module import - re-import module to reflect the changes
+          vi.resetModules();
+          localGetLogger = (await import("../../src/lib/logger.js")).getLogger;
+          vi.clearAllMocks();
+        });
+
+        it.each([
+          ["lumberjack", "error"],
+          ["debug-prefix-a/something", "debug"],
+          ["debug-prefix-b", "debug"],
+          ["trace-prefix-a", "trace"],
+          ["trace-prefix-b/something", "trace"],
+          ["shared-prefix", "trace"],
+          ["shared-prefix/somethingElse", "trace"],
+        ])("For %s name, chooses %s level", (name, level) => {
+          localGetLogger(name);
+          expect(pinoMock).toHaveBeenLastCalledWith(
+            expect.objectContaining({ level }),
+          );
+        });
+      });
+
+      it("Works correctly in override env var edge cases", async () => {
+        beforeEach(async () => {
+          vi.stubEnv("LOG_LEVEL", "info");
+        });
+        vi.stubEnv("LOG_LEVEL_DEBUG_NAME_OVERRIDES", "");
+        vi.stubEnv("LOG_LEVEL_TRACE_NAME_OVERRIDES", "   \t");
+        // env vars are read on module import - re-import module to reflect the changes
+        vi.resetModules();
+        localGetLogger = (await import("../../src/lib/logger.js")).getLogger;
+
+        localGetLogger("   \t test logger name");
+        expect(pinoMock).toHaveBeenLastCalledWith(
+          expect.objectContaining({ level: "info" }),
+        );
+        vi.mocked(pinoMock).mockClear();
+
+        localGetLogger("hello");
+        expect(pinoMock).toHaveBeenLastCalledWith(
+          expect.objectContaining({ level: "info" }),
+        );
+        vi.mocked(pinoMock).mockClear();
+
+        localGetLogger();
+        expect(pinoMock).toHaveBeenLastCalledWith(
+          expect.objectContaining({ level: "info" }),
+        );
+        vi.mocked(pinoMock).mockClear();
+
+        localGetLogger("");
+        expect(pinoMock).toHaveBeenLastCalledWith(
+          expect.objectContaining({ level: "info" }),
+        );
       });
     });
   });

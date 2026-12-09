@@ -7,10 +7,13 @@ import { fileURLToPath } from "node:url";
 import { getLogger } from "../../lib/logger.js";
 import { PACKAGE_NAME } from "../../lib/constants.js";
 
-export const setupNunjucks = (
-  app,
-  { views = "views", hmpoComponentsDir, ...otherOptions } = {},
-) => {
+const logger = getLogger(`${PACKAGE_NAME}/bootstrap/middleware/nunjucks`);
+
+export const setupNunjucks = (app, opts = {}) => {
+  let { views = "views", hmpoComponentsDir, ...otherOptions } = opts;
+
+  logger.debug({ options: opts }, `Setting up Nunjucks`);
+
   const isDevEnv = Boolean(app.get("dev"));
   const APP_ROOT = getConfig("APP_ROOT");
 
@@ -30,10 +33,7 @@ export const setupNunjucks = (
     .map((dir) => resolve(APP_ROOT, dir))
     .filter((dir) => dir && existsSync(dir));
 
-  getLogger(PACKAGE_NAME).debug(
-    { views: { appRoot: APP_ROOT, dirs: views } },
-    "Views",
-  );
+  logger.debug({ views: { appRoot: APP_ROOT, dirs: views } }, "Resolved views");
 
   const nunjucksEnv = nunjucks.configure(views, {
     express: app,
@@ -43,11 +43,15 @@ export const setupNunjucks = (
     ...otherOptions,
   });
 
+  logger.trace(`Configured nunjucks. Applying necessary config to the app...`);
+
   addFrontendUiGlobals(nunjucksEnv);
   nunjucksEnv.addGlobal("MAY_2025_REBRAND_ENABLED", true);
 
   app.set("view engine", "html");
   app.set("nunjucks", nunjucksEnv);
+
+  logger.trace(`Nunjucks setup complete.`);
 
   return nunjucksEnv;
 };

@@ -1,5 +1,21 @@
+import { getLogger } from "./logger.js";
+import { PACKAGE_NAME } from "./constants.js";
+
+const logger = getLogger(`${PACKAGE_NAME}/lib/headers`);
+
 export function setProtocolHeader(req, res, next) {
-  req.headers["x-forwarded-proto"] = "https";
+  const headerName = "x-forwarded-proto";
+  const headerValue = "https";
+
+  logger.trace(
+    {
+      headerName,
+      headerValue,
+    },
+    `Setting protocol header: ${headerName}=${headerValue}`,
+  );
+
+  req.headers[headerName] = headerValue;
 
   next();
 }
